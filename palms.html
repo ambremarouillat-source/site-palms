@@ -1,0 +1,851 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PALMS 🐊 — BDE à votre service</title>
+
+<!-- ============================================================
+     PALMS — Site BDE
+     
+     ÉTAPE 1 : Crée ton Google Apps Script
+     ----------------------------------------
+     1. Va sur https://script.google.com
+     2. Crée un nouveau projet
+     3. Colle ce code dans l'éditeur :
+
+     function doPost(e) {
+       var sheet = SpreadsheetApp.openById("TON_SHEET_ID").getActiveSheet();
+       var data = JSON.parse(e.postData.contents);
+       sheet.appendRow([
+         new Date(),
+         data.prenom,
+         data.nom,
+         data.telephone,
+         data.adresse,
+         data.service,
+         data.heure,
+         data.membre,
+         data.details
+       ]);
+       return ContentService
+         .createTextOutput(JSON.stringify({status: "ok"}))
+         .setMimeType(ContentService.MimeType.JSON);
+     }
+
+     4. Clique sur "Déployer > Nouveau déploiement"
+     5. Type : Application Web
+     6. Accès : Tout le monde
+     7. Copie l'URL de déploiement
+     8. Remplace APPS_SCRIPT_URL ci-dessous par ton URL
+     
+     ÉTAPE 2 : Crée ton Google Sheet
+     ----------------------------------------
+     1. Crée un Google Sheet sur https://sheets.google.com
+     2. Copie l'ID depuis l'URL (entre /d/ et /edit)
+     3. Remplace TON_SHEET_ID dans le script Apps Script
+     4. Ajoute ces en-têtes en ligne 1 de ton Sheet :
+        Date | Prénom | Téléphone | Adresse | Service | Heure | Membre souhaité | Détails
+     ============================================================ -->
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=DM+Sans:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+
+<style>
+/* ---- RESET & ROOT ---- */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  --yellow:      #FFD93D;
+  --yellow-dark: #E8A800;
+  --teal:        #00C9C8;
+  --teal-light:  #C8F6F5;
+  --teal-dark:   #008A8A;
+  --green:       #5DBB63;
+  --coral:       #FF6B6B;
+  --sunset:      #FF8C69;
+  --pink:        #FF6FA8;
+  --cream:       #FFFBF0;
+  --sand:        #FFF3D4;
+  --text:        #1E3A2F;
+  --text-soft:   #4A6E5E;
+  --text-muted:  #7A9E8E;
+  --white:       #FFFFFF;
+  --border:      rgba(0,201,200,0.18);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--cream);
+  color: var(--text);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ---- BACKGROUND BLOBS ---- */
+body::before {
+  content: '';
+  position: fixed;
+  top: -200px; right: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(0,201,200,0.12) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+body::after {
+  content: '';
+  position: fixed;
+  bottom: -200px; left: -200px;
+  width: 600px; height: 600px;
+  background: radial-gradient(circle, rgba(255,217,61,0.10) 0%, transparent 70%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* ---- NAVBAR ---- */
+nav {
+  position: sticky;
+  top: 0;
+  z-index: 500;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.9rem 2.5rem;
+  background: rgba(255,251,240,0.90);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1.5px solid var(--border);
+}
+
+.nav-logo {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  text-decoration: none;
+}
+.nav-logo img {
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid var(--yellow);
+}
+.nav-logo span {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1.55rem;
+  letter-spacing: -1px;
+  background: linear-gradient(100deg, var(--yellow-dark), var(--coral), var(--teal));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.nav-btn {
+  background: linear-gradient(135deg, var(--yellow), var(--sunset));
+  color: var(--white);
+  border: none;
+  padding: 0.6rem 1.5rem;
+  border-radius: 50px;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500;
+  font-size: 0.92rem;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 3px 16px rgba(232,168,0,0.28);
+}
+.nav-btn:hover { transform: scale(1.05); box-shadow: 0 5px 22px rgba(232,168,0,0.38); }
+
+/* ---- HERO ---- */
+.hero {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  padding: 5rem 1.5rem 4rem;
+  background: linear-gradient(160deg, var(--teal-light) 0%, var(--sand) 45%, #FFE5D0 80%, #FFD6E8 100%);
+  overflow: hidden;
+}
+
+/* Decorative circles */
+.hero-deco {
+  position: absolute;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0.18;
+}
+.hero-deco-1 {
+  width: 400px; height: 400px;
+  background: var(--teal);
+  top: -150px; left: -100px;
+}
+.hero-deco-2 {
+  width: 280px; height: 280px;
+  background: var(--yellow);
+  bottom: -100px; right: -60px;
+}
+
+.hero-logo {
+  position: relative;
+  width: 140px; height: 140px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid var(--yellow);
+  box-shadow: 0 8px 40px rgba(232,168,0,0.22);
+  margin: 0 auto 1.5rem;
+  display: block;
+  animation: floatLogo 4s ease-in-out infinite;
+}
+@keyframes floatLogo {
+  0%, 100% { transform: translateY(0); }
+  50%       { transform: translateY(-10px); }
+}
+
+.hero-badge {
+  display: inline-block;
+  background: rgba(0,201,200,0.13);
+  border: 1.5px solid rgba(0,201,200,0.35);
+  color: var(--teal-dark);
+  padding: 0.28rem 1rem;
+  border-radius: 50px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  margin-bottom: 1.3rem;
+}
+
+.hero h1 {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: clamp(2.6rem, 8vw, 5rem);
+  line-height: 1.05;
+  letter-spacing: -2px;
+  color: var(--text);
+  margin-bottom: 1.2rem;
+  position: relative;
+}
+.hl-y { color: var(--yellow-dark); }
+.hl-t { color: var(--teal-dark); }
+
+.hero p {
+  font-size: 1.08rem;
+  color: var(--text-soft);
+  max-width: 480px;
+  margin: 0 auto 2.5rem;
+  line-height: 1.7;
+}
+
+.cta-row {
+  display: flex;
+  gap: 1rem;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+
+.btn-main {
+  background: linear-gradient(135deg, var(--yellow), var(--sunset));
+  color: var(--white);
+  border: none;
+  padding: 0.92rem 2.3rem;
+  border-radius: 50px;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 4px 24px rgba(232,168,0,0.28);
+  text-decoration: none;
+  display: inline-block;
+}
+.btn-main:hover { transform: translateY(-3px); box-shadow: 0 8px 36px rgba(232,168,0,0.38); }
+
+.btn-ghost {
+  background: var(--white);
+  color: var(--teal-dark);
+  border: 2px solid var(--teal);
+  padding: 0.92rem 2.3rem;
+  border-radius: 50px;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500;
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background 0.15s;
+  text-decoration: none;
+  display: inline-block;
+}
+.btn-ghost:hover { background: var(--teal-light); }
+
+/* ---- WAVE SVG ---- */
+.wave-divider { display: block; width: 100%; height: 56px; }
+
+/* ---- SECTIONS ---- */
+section { position: relative; z-index: 1; }
+
+.container {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 4rem 1.5rem;
+}
+
+.section-label {
+  font-size: 0.76rem;
+  letter-spacing: 2.5px;
+  color: var(--teal-dark);
+  font-weight: 500;
+  text-transform: uppercase;
+  margin-bottom: 0.6rem;
+}
+.section-title {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: clamp(1.8rem, 4.5vw, 2.8rem);
+  letter-spacing: -1px;
+  color: var(--text);
+  margin-bottom: 2.2rem;
+  line-height: 1.15;
+}
+
+/* ---- SERVICES GRID ---- */
+.services-bg {
+  background: linear-gradient(180deg, var(--white) 0%, var(--sand) 100%);
+}
+
+.services-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 1.1rem;
+}
+
+.service-card {
+  background: var(--white);
+  border: 1.5px solid var(--border);
+  border-radius: 22px;
+  padding: 1.6rem 1.3rem 1.4rem;
+  transition: transform 0.22s, box-shadow 0.22s, border-color 0.22s;
+  cursor: default;
+  position: relative;
+  overflow: hidden;
+}
+.service-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--teal), var(--yellow));
+  opacity: 0;
+  transition: opacity 0.22s;
+}
+
+.service-icon { font-size: 2.1rem; margin-bottom: 0.9rem; display: block; }
+.service-card h3 {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 0.4rem;
+}
+.service-card p { font-size: 0.84rem; color: var(--text-muted); line-height: 1.55; }
+.tag {
+  display: inline-block;
+  background: rgba(232,168,0,0.12);
+  color: var(--yellow-dark);
+  font-size: 0.7rem;
+  font-weight: 500;
+  padding: 0.22rem 0.7rem;
+  border-radius: 50px;
+  margin-top: 0.8rem;
+  border: 1px solid rgba(232,168,0,0.25);
+}
+
+/* ---- FORM SECTION ---- */
+.form-bg {
+  background: linear-gradient(160deg, rgba(200,246,245,0.4) 0%, rgba(255,243,212,0.6) 100%);
+  border-top: 1.5px solid var(--border);
+  border-bottom: 1.5px solid var(--border);
+}
+
+.form-inner {
+  max-width: 680px;
+  margin: 0 auto;
+}
+
+.form-card {
+  background: var(--white);
+  border-radius: 28px;
+  padding: 2.5rem 2rem;
+  border: 1.5px solid var(--border);
+  box-shadow: 0 8px 48px rgba(0,201,200,0.08);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+@media(max-width: 560px) {
+  .form-grid { grid-template-columns: 1fr; }
+  nav { padding: 0.9rem 1.2rem; }
+  .hero { padding: 3.5rem 1rem 3rem; }
+  .container { padding: 3rem 1rem; }
+}
+
+.form-group { display: flex; flex-direction: column; gap: 0.4rem; }
+.form-group.full { grid-column: 1 / -1; }
+
+label {
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--text-soft);
+  letter-spacing: 0.2px;
+}
+
+input, select, textarea {
+  background: var(--cream);
+  border: 1.5px solid rgba(0,201,200,0.2);
+  border-radius: 12px;
+  padding: 0.78rem 1rem;
+  color: var(--text);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 0.95rem;
+  outline: none;
+  transition: border-color 0.2s, background 0.2s, box-shadow 0.2s;
+  width: 100%;
+  appearance: none;
+  -webkit-appearance: none;
+}
+input::placeholder, textarea::placeholder { color: var(--text-muted); }
+input:focus, select:focus, textarea:focus {
+  border-color: var(--teal);
+  background: var(--white);
+  box-shadow: 0 0 0 3px rgba(0,201,200,0.1);
+}
+select {
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%2300C9C8' stroke-width='2' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 1rem center;
+  padding-right: 2.5rem;
+}
+textarea { resize: vertical; min-height: 105px; }
+
+.submit-btn {
+  width: 100%;
+  margin-top: 1.4rem;
+  background: linear-gradient(135deg, var(--teal), var(--green));
+  color: var(--white);
+  border: none;
+  padding: 1.05rem;
+  border-radius: 50px;
+  font-family: 'DM Sans', sans-serif;
+  font-weight: 500;
+  font-size: 1.05rem;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+  box-shadow: 0 4px 24px rgba(0,201,200,0.3);
+  letter-spacing: 0.2px;
+}
+.submit-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 36px rgba(0,201,200,0.4); }
+.submit-btn:active { transform: scale(0.98); }
+.submit-btn:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+/* Loading spinner */
+.spinner {
+  display: inline-block;
+  width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,0.4);
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  vertical-align: middle;
+  margin-right: 6px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- SUCCESS ---- */
+.success-msg {
+  display: none;
+  text-align: center;
+  padding: 3rem 2rem;
+  background: rgba(0,201,200,0.06);
+  border: 2px solid rgba(0,201,200,0.25);
+  border-radius: 24px;
+}
+.success-icon { font-size: 3rem; margin-bottom: 1rem; display: block; animation: pop 0.4s ease; }
+@keyframes pop { 0% { transform: scale(0); } 80% { transform: scale(1.15); } 100% { transform: scale(1); } }
+.success-msg h3 {
+  font-family: 'Syne', sans-serif;
+  font-size: 1.6rem;
+  font-weight: 800;
+  color: var(--teal-dark);
+  margin-bottom: 0.5rem;
+}
+.success-msg p { color: var(--text-soft); font-size: 0.95rem; line-height: 1.6; }
+
+/* ---- ERROR ---- */
+.error-msg {
+  display: none;
+  background: rgba(255,107,107,0.08);
+  border: 1.5px solid rgba(255,107,107,0.3);
+  border-radius: 12px;
+  padding: 0.9rem 1.2rem;
+  color: var(--coral);
+  font-size: 0.88rem;
+  margin-top: 1rem;
+  text-align: center;
+}
+
+/* ---- FOOTER ---- */
+footer {
+  position: relative;
+  z-index: 1;
+  background: linear-gradient(90deg, var(--teal-light), var(--sand));
+  border-top: 1.5px solid var(--border);
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+}
+.footer-logo {
+  font-family: 'Syne', sans-serif;
+  font-weight: 800;
+  font-size: 1.2rem;
+  background: linear-gradient(90deg, var(--yellow-dark), var(--coral), var(--teal));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  display: inline-block;
+  margin-bottom: 0.4rem;
+}
+footer p { color: var(--text-muted); font-size: 0.82rem; }
+
+/* ---- FADE IN ---- */
+.fade-in {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 0.65s ease, transform 0.65s ease;
+}
+.fade-in.visible { opacity: 1; transform: none; }
+</style>
+</head>
+<body>
+
+<!-- ======================== NAVBAR ======================== -->
+<nav>
+  <a class="nav-logo" href="#">
+    <!-- Remplace le src par l'URL de ton logo hébergé si besoin -->
+    <span>PALMS 🐊</span>
+  </a>
+  <button class="nav-btn" onclick="document.getElementById('commande').scrollIntoView({behavior:'smooth'})">
+    Commander maintenant
+  </button>
+</nav>
+
+<!-- ======================== HERO ======================== -->
+<section class="hero">
+  <div class="hero-deco hero-deco-1"></div>
+  <div class="hero-deco hero-deco-2"></div>
+
+  <!-- Remplace le src par l'URL de ton logo hébergé -->
+  <!-- <img class="hero-logo" src="URL_DE_TON_LOGO" alt="PALMS"> -->
+
+  <div class="hero-badge">✦ BDE à votre service</div>
+
+  <h1>
+    On s'en <span class="hl-y">occupe</span>,<br>
+    vous vous <span class="hl-t">détendez.</span>
+  </h1>
+
+  <p>
+    Courses, livraisons, car wash, clopes, taxi…<br>
+    Dites-nous ce dont vous avez besoin et la team PALMS s'en charge.
+  </p>
+
+  <div class="cta-row">
+    <a class="btn-main" href="#commande">Passer une commande 🏄</a>
+    <a class="btn-ghost" href="#services">Voir les services</a>
+  </div>
+</section>
+
+<svg class="wave-divider" viewBox="0 0 1440 56" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none">
+  <path d="M0,28 C240,56 480,0 720,28 C960,56 1200,0 1440,28 L1440,56 L0,56 Z" fill="white"/>
+</svg>
+
+<!-- ======================== SERVICES ======================== -->
+<section class="services-bg" id="services">
+  <div class="container fade-in">
+    <div class="section-label">Nos services</div>
+    <h2 class="section-title">Ce qu'on peut faire pour toi 👇</h2>
+
+    <div class="services-grid">
+      <div class="service-card">
+        <span class="service-icon">🛒</span>
+        <h3>Courses</h3>
+        <p>On te ramène ce qu'il faut.</p>
+  
+      </div>
+      <div class="service-card">
+        <span class="service-icon">🍕</span>
+        <h3>Uber eat</h3>
+        <p>T'as faim mais t'as la flemme ? On récupère ta commande.</p>
+      </div>
+      <div class="service-card">
+        <span class="service-icon">🚗</span>
+        <h3>Car wash</h3>
+        <p>Ta caisse a besoin d'amour ? On s'en occupe.</p>
+      </div>
+      <div class="service-card">
+        <span class="service-icon">🚬</span>
+        <h3>Cigarettes</h3>
+        <p>On te ramène tes clopes sans que tu bouges de chez toi.</p>
+      </div>
+      <div class="service-card">
+        <span class="service-icon">🚕</span>
+        <h3>Taxi</h3>
+        <p>Besoin d'un trajet ? On te dépose là où tu veux.</p>
+      </div>
+      <div class="service-card">
+        <span class="service-icon">🎁</span>
+        <h3>Rallye Surprise</h3>
+        <p> Appelle-nous, on s'occupe du reste.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<svg class="wave-divider" viewBox="0 0 1440 56" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="none" style="transform:scaleY(-1);">
+  <path d="M0,28 C360,56 1080,0 1440,28 L1440,56 L0,56 Z" fill="white"/>
+</svg>
+
+<!-- ======================== FORMULAIRE ======================== -->
+<section class="form-bg" id="commande">
+  <div class="container fade-in">
+    <div style="text-align:center; margin-bottom:2rem;">
+      <div class="section-label">Commander</div>
+      <h2 class="section-title" style="font-size:clamp(1.7rem,4vw,2.4rem);">Fais ta demande 🌴</h2>
+      <p style="color:var(--text-soft);font-size:0.95rem;max-width:420px;margin:0 auto;">
+        Remplis le formulaire, on te contacte pour confirmer. C'est tout !
+      </p>
+    </div>
+
+    <div class="form-inner">
+      <div class="form-card" id="form-container">
+        <div class="form-grid">
+
+          <!-- Prénom -->
+          <div class="form-group">
+            <label for="prenom">Prénom *</label>
+            <input type="text" id="prenom" placeholder="Ton prénom" required>
+          </div>
+
+          <!-- Nom -->
+          <div class="form-group">
+            <label for="nom">Nom *</label>
+            <input type="text" id="prenom" placeholder="Ton Nom" required>
+          </div>
+
+          <!-- Téléphone -->
+          <div class="form-group">
+            <label for="tel">Téléphone *</label>
+            <input type="tel" id="tel" placeholder="0x xx xx xx xx" required>
+          </div>
+
+          <!-- Adresse -->
+          <div class="form-group full">
+            <label for="adresse">Adresse de livraison / récupération *</label>
+            <input type="text" id="adresse" placeholder="12 rue des étudiants, bâtiment B..." required>
+          </div>
+
+          <!-- Type de service -->
+          <div class="form-group">
+            <label for="service">Type de service *</label>
+            <select id="service" required>
+              <option value="">— Choisis un service —</option>
+              <option value="Courses">🛒 Courses</option>
+              <option value="Uber eat">🍕 Uber eat</option>
+              <option value="Car wash">🚗 Car wash</option>
+              <option value="Cigarettes">🚬 Cigarettes</option>
+              <option value="Taxi">🚕 Taxi </option>
+              <option value="Rallye Surprise">🎁 Rallye Surprise</option>
+            </select>
+          </div>
+
+          <!-- Créneau souhaité -->
+          <div class="form-group">
+            <label for="heure">Créneau souhaité *</label>
+
+            <select id="heure" required>
+              <option value="">— Choisis un créneau —</option>
+            </select>
+          </div>
+
+          <script>
+            // Génération automatique des créneaux
+            function genererCreneaux() {
+              const select = document.getElementById('heure');
+
+              let heure = 19;
+              let minute = 30;
+
+              const heureFin = 21;
+              const minuteFin = 30;
+
+              while (
+                heure < heureFin ||
+                (heure === heureFin && minute <= minuteFin)
+              ) {
+                const h = String(heure).padStart(2, '0');
+                const m = String(minute).padStart(2, '0');
+
+                const creneau = `${h}:${m}`;
+
+                const option = document.createElement('option');
+                option.value = creneau;
+                option.textContent = `🕒 ${creneau}`;
+
+                select.appendChild(option);
+
+                minute += 15;
+
+                if (minute >= 60) {
+                  minute = 0;
+                  heure++;
+                }
+              }
+            }
+
+            // Génération des créneaux au chargement
+            genererCreneaux();
+          </script>
+
+          <!-- Membre souhaité -->
+          <div class="form-group full">
+            <label for="membre">Tu veux que ce soit qui ? (optionnel)</label>
+            <select id="membre">
+              <option value="Pas de préférence">🎲 Pas de préférence !</option>
+              <!-- ✏️ Remplace ces noms par les vrais membres de ton BDE -->
+              <option value="Eriane">Eriane</option>
+              <option value="Maxence">Maxence</option>
+              <option value="Ambre">Ambre</option>
+              <option value="Martin"> Martin</option>
+              <option value="Noah">Noah</option>
+              <option value="Thomas">Thomas</option>
+              <option value="Baptiste">Baptiste</option>
+              <option value="Paul">Paul</option>
+              <option value="Clara">Clara</option>
+              <option value="Anna">Anna</option>
+              <option value="Faustine">Faustine</option>
+              <option value="Léa">Léa</option>
+              <option value="Marine.G">Marine.G</option>
+              <option value="Marine.P">Marine.P</option>
+              <option value="Justin">Justin</option>
+              <option value="Loan">Loan</option>
+              <option value="Kaina">Kaina</option>
+              <option value="Mansour">Mansour</option>
+              <option value="Jade">Jade</option>
+              <option value="Ewan">Ewan</option>
+              
+            </select>
+          </div>
+
+          <!-- Détails -->
+          <div class="form-group full">
+            <label for="details">Détails de la demande</label>
+            <textarea id="details" placeholder="Explique-nous ce dont tu as besoin en détail : quantités, adresses spécifiques, instructions particulières..."></textarea>
+          </div>
+
+        </div>
+
+        <button class="submit-btn" id="submit-btn" onclick="submitForm()">
+          Envoyer ma demande 🐊
+        </button>
+
+        <div class="error-msg" id="error-msg">
+          Oups ! Une erreur est survenue. Réessaie ou contacte-nous directement.
+        </div>
+      </div>
+
+      <!-- SUCCESS -->
+      <div class="success-msg" id="success-msg">
+        <span class="success-icon">🎉</span>
+        <h3>Demande reçue !</h3>
+        <p>
+          Les PALMS ont bien reçu ta demande.<br>
+          On te contacte très vite pour confirmer. Détends-toi 🌴
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================== FOOTER ======================== -->
+<footer>
+  <div class="footer-logo">PALMS 🐊</div>
+  <p>BDE — Toujours là pour toi · Service 100% gratuit</p>
+</footer>
+
+
+<!-- ======================== JAVASCRIPT ======================== -->
+<script>
+  // ⚠️ REMPLACE CETTE URL par celle de ton Google Apps Script déployé
+  const APPS_SCRIPT_URL = "AKfycbwZkgMIRCJm3lBVHYdFQQeNyyacIO4ERRJ9bI_2NImM37TrQ1PQrG22oafO-WUlgHSRkg"
+  async function submitForm() {
+    // Récupération des champs
+    const prenom  = document.getElementById('prenom').value.trim();
+    const tel     = document.getElementById('tel').value.trim();
+    const adresse = document.getElementById('adresse').value.trim();
+    const service = document.getElementById('service').value;
+    const heure   = document.getElementById('heure').value;
+    const membre  = document.getElementById('membre').value;
+    const details = document.getElementById('details').value.trim();
+
+    // Validation
+    if (!prenom || !tel || !adresse || !service || !heure) {
+      const champs = [];
+      if (!prenom)  champs.push('Prénom');
+      if (!tel)     champs.push('Téléphone');
+      if (!adresse) champs.push('Adresse');
+      if (!service) champs.push('Service');
+      if (!heure)   champs.push('Heure');
+      alert('Champs obligatoires manquants : ' + champs.join(', '));
+      return;
+    }
+
+    // UI Loading
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Envoi en cours…';
+    document.getElementById('error-msg').style.display = 'none';
+
+    const payload = { prenom, telephone: tel, adresse, service, heure, membre, details };
+
+    try {
+      // Envoi vers Google Apps Script via no-cors (mode image trick)
+      const url = APPS_SCRIPT_URL + '?data=' + encodeURIComponent(JSON.stringify(payload));
+      await fetch(url, { method: 'GET', mode: 'no-cors' });
+
+      // Afficher le succès
+      document.getElementById('form-container').style.display = 'none';
+      document.getElementById('success-msg').style.display = 'block';
+
+    } catch (err) {
+      btn.disabled = false;
+      btn.innerHTML = 'Envoyer ma demande 🐊';
+      document.getElementById('error-msg').style.display = 'block';
+      console.error(err);
+    }
+  }
+
+  // Scroll animations
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('visible');
+        observer.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.fade-in').forEach(el => observer.observe(el));
+</script>
+
+</body>
+</html>
